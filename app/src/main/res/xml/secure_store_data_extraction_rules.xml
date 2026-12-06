@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+  <cloud-backup>
+    <exclude domain="sharedpref" path="SecureStore.xml"/>
+    <exclude domain="file" path="vault_v1.enc"/>
+    <exclude domain="file" path="vault_v1.enc.bak"/>
+    <exclude domain="file" path="vault_v1.enc.tmp"/>
+    <exclude domain="file" path="vault_pre_restore.enc"/>
+    <exclude domain="file" path="vault_pre_restore.enc.bak"/>
+    <exclude domain="file" path="vault_pre_restore.enc.tmp"/>
+    <exclude domain="file" path="auto_backup_staged.vxb"/>
+    <exclude domain="file" path="auto_backup_staged.vxb.bak"/>
+    <exclude domain="file" path="auto_backup_staged.vxb.tmp"/>
+  </cloud-backup>
+  <device-transfer>
+    <exclude domain="sharedpref" path="SecureStore.xml"/>
+    <exclude domain="file" path="vault_v1.enc"/>
+    <exclude domain="file" path="vault_v1.enc.bak"/>
+    <exclude domain="file" path="vault_v1.enc.tmp"/>
+    <exclude domain="file" path="vault_pre_restore.enc"/>
+    <exclude domain="file" path="vault_pre_restore.enc.bak"/>
+    <exclude domain="file" path="vault_pre_restore.enc.tmp"/>
+    <exclude domain="file" path="auto_backup_staged.vxb"/>
+    <exclude domain="file" path="auto_backup_staged.vxb.bak"/>
+    <exclude domain="file" path="auto_backup_staged.vxb.tmp"/>
+  </device-transfer>
+</data-extraction-rules>

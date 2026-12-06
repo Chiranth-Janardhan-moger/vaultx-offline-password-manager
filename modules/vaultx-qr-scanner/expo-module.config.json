@@ -1,6 +1,0 @@
-{
-  "platforms": ["android"],
-  "android": {
-    "modules": ["com.chiranth7.vaultx.qrscanner.VaultXQrScannerModule"]
-  }
-}

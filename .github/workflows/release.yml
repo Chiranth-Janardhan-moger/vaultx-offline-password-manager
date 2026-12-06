@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Version tag for this release (e.g., v1.3.4)'
+        description: 'Version tag for this release (e.g., v2.0.0)'
         required: true
         type: string
 
@@ -23,21 +23,20 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Set Release Tag Environment Variable
+        env:
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "RELEASE_TAG=${{ inputs.release_tag }}" >> $GITHUB_ENV
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${INPUT_RELEASE_TAG}"
           else
-            echo "RELEASE_TAG=${{ github.ref_name }}" >> $GITHUB_ENV
+            TAG="${REF_NAME}"
           fi
-
-      - name: Setup Node.js
-        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: Install Node Modules
-        run: npm install --legacy-peer-deps
+          if [[ ! "$TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "::error::Invalid release tag format: $TAG"
+            exit 1
+          fi
+          echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
 
       - name: Setup Java Development Kit (JDK 21)
         uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4.8.0
@@ -51,61 +50,61 @@ jobs:
       - name: Validate Gradle Wrapper
         uses: gradle/actions/wrapper-validation@3f131e8634966bd73d06cc69884922b02e6faf92 # v4.3.0
 
-      - name: Setup Keystore
+      - name: Run Unit Tests & Android Lint
         run: |
-          chmod +x android/gradlew
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
-            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "${GITHUB_WORKSPACE}/release.keystore"
-            echo "KEYSTORE_PATH=${GITHUB_WORKSPACE}/release.keystore" >> $GITHUB_ENV
-            echo "STORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD || 'vaultx123' }}" >> $GITHUB_ENV
-            echo "KEY_ALIAS=${{ secrets.KEY_ALIAS || 'vaultx' }}" >> $GITHUB_ENV
-            echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD || 'vaultx123' }}" >> $GITHUB_ENV
-          else
-            echo "Using repository debug.keystore for consistent signature across releases"
-            echo "KEYSTORE_PATH=${GITHUB_WORKSPACE}/android/app/debug.keystore" >> $GITHUB_ENV
-            echo "STORE_PASSWORD=android" >> $GITHUB_ENV
-            echo "KEY_ALIAS=androiddebugkey" >> $GITHUB_ENV
-            echo "KEY_PASSWORD=android" >> $GITHUB_ENV
-          fi
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:lintDebug --no-configuration-cache
 
-      - name: Build Release APK & AAB
-        run: |
-          cd android
-          ./gradlew assembleRelease --no-configuration-cache
-          ./gradlew bundleRelease --no-configuration-cache
+      - name: Build Signed Release APK & AAB
         env:
-          KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
-          STORE_PASSWORD: ${{ env.STORE_PASSWORD }}
-          KEY_ALIAS: ${{ env.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ env.KEY_PASSWORD }}
-
-      - name: Clean Up Keystore File (Always Run)
-        if: always()
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -f "${GITHUB_WORKSPACE}/release.keystore" ]; then
-            rm -f "${GITHUB_WORKSPACE}/release.keystore"
-            echo "Temporary release.keystore file securely removed."
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::Missing required Android release signing secrets."
+            exit 1
+          fi
+          umask 077
+          KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/vaultx-release.XXXXXX")"
+          export KEYSTORE_PATH
+          trap 'rm -f -- "$KEYSTORE_PATH"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          unset ANDROID_KEYSTORE_BASE64
+          ./gradlew :app:assembleRelease :app:bundleRelease --no-configuration-cache
+
+      - name: Verify Production Signer
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
+        run: |
+          set -o pipefail
+          expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          debug_fingerprint=fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c
+          if [[ ! "$expected" =~ ^[0-9a-f]{64}$ || "$expected" == "$debug_fingerprint" ]]; then
+            echo "::error::Configure ANDROID_RELEASE_CERT_SHA256 with the production signing certificate fingerprint."
+            exit 1
+          fi
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          apk=app/build/outputs/apk/release/app-release.apk
+          aab=app/build/outputs/bundle/release/app-release.aab
+          apk_signers="$("$apksigner" verify --print-certs "$apk" | sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-f]+)$/\1/p')"
+          jarsigner -verify "$aab"
+          aab_signers="$(keytool -J-Duser.language=en -printcert -jarfile "$aab" | awk '
+            /^Signer #[0-9]+:/ { leaf = 1 }
+            leaf && /SHA256:/ { print tolower($2); leaf = 0 }
+          ' | tr -d ':')"
+          if [[ "$apk_signers" != "$expected" || "$aab_signers" != "$expected" ]]; then
+            echo "::error::Release APK or AAB has an unexpected signing certificate."
+            exit 1
           fi
 
       - name: Prepare Release Artifacts
         run: |
           mkdir -p build-assets
-          if [ -f android/app/build/outputs/apk/release/app-universal-release.apk ]; then
-            cp android/app/build/outputs/apk/release/app-universal-release.apk build-assets/vaultx-${{ env.RELEASE_TAG }}.apk
-            cp android/app/build/outputs/apk/release/app-universal-release.apk build-assets/app-release.apk
-          elif [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
-            cp android/app/build/outputs/apk/release/app-release.apk build-assets/vaultx-${{ env.RELEASE_TAG }}.apk
-            cp android/app/build/outputs/apk/release/app-release.apk build-assets/app-release.apk
-          fi
-          if [ -f android/app/build/outputs/apk/release/app-arm64-v8a-release.apk ]; then
-            cp android/app/build/outputs/apk/release/app-arm64-v8a-release.apk build-assets/vaultx-${{ env.RELEASE_TAG }}-arm64-v8a.apk
-          fi
-          if [ -f android/app/build/outputs/apk/release/app-armeabi-v7a-release.apk ]; then
-            cp android/app/build/outputs/apk/release/app-armeabi-v7a-release.apk build-assets/vaultx-${{ env.RELEASE_TAG }}-armeabi-v7a.apk
-          fi
-          if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
-            cp android/app/build/outputs/bundle/release/app-release.aab build-assets/vaultx-${{ env.RELEASE_TAG }}.aab
-          fi
+          cp app/build/outputs/apk/release/app-release.apk "build-assets/vaultx-$RELEASE_TAG.apk"
+          cp app/build/outputs/apk/release/app-release.apk build-assets/app-release.apk
+          cp app/build/outputs/bundle/release/app-release.aab "build-assets/vaultx-$RELEASE_TAG.aab"
 
       - name: Generate SHA256 Checksums
         run: |
@@ -138,8 +137,6 @@ jobs:
             ### Included Binaries
             - `app-release.apk`: Universal release APK for direct install and F-Droid.
             - `vaultx-${{ env.RELEASE_TAG }}.apk`: Versioned universal release APK.
-            - `vaultx-${{ env.RELEASE_TAG }}-arm64-v8a.apk`: Optimized for 64-bit ARM devices.
-            - `vaultx-${{ env.RELEASE_TAG }}-armeabi-v7a.apk`: Optimized for 32-bit ARM devices.
             - `vaultx-${{ env.RELEASE_TAG }}.aab`: Android App Bundle.
             
             ### Checksums for Verification
@@ -149,9 +146,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish Release to GitLab
-        if: env.GITLAB_PAT != ''
         run: |
-          python scripts/gitlab_release_upload.py build-assets/*
+          if [[ -n "$GITLAB_PAT" ]]; then
+            python scripts/gitlab_release_upload.py build-assets/*
+          fi
         env:
           GITLAB_PAT: ${{ secrets.GITLAB_PAT }}
           GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID }}

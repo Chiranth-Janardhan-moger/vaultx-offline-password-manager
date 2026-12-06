@@ -43,44 +43,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [ 'javascript-typescript', 'java-kotlin' ]
+        language: [ 'java-kotlin' ]
     steps:
       - name: Checkout Repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@dd903d2e4f5405488e5ef1422510ee31c8b32357 # v3.36.2
+        uses: github/codeql-action/init@dd903d2e4f5405488e5ef142510ee31c8b32357 # v3.36.2
         with:
           languages: ${{ matrix.language }}
           queries: security-extended,security-and-quality
 
-      - name: Setup Node.js (for JS/TS build context)
-        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: Install Node Modules
-        run: npm install --legacy-peer-deps
-
       - name: Setup Java Development Kit (JDK 21 for Java/Kotlin compilation)
-        if: matrix.language == 'java-kotlin'
         uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4.8.0
         with:
           distribution: 'temurin'
           java-version: '21'
 
       - name: Setup Gradle
-        if: matrix.language == 'java-kotlin'
         uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v4.3.0
 
       - name: Build Java/Kotlin Code (for CodeQL compilation-based analysis)
-        if: matrix.language == 'java-kotlin'
-        run: |
-          cd android
-          ./gradlew compileDebugSources
+        run: ./gradlew compileDebugSources
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@dd903d2e4f5405488e5ef1422510ee31c8b32357 # v3.36.2
+        uses: github/codeql-action/analyze@dd903d2e4f5405488e5ef142510ee31c8b32357 # v3.36.2
         with:
           category: "/language:${{ matrix.language }}"

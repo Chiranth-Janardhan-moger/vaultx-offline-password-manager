@@ -1,0 +1,6 @@
+Version 2.0.0:
+- Complete native Kotlin and Jetpack Compose rewrite (~3.3 MB universal APK)
+- AES-256-GCM vault storage, 600k PBKDF2, and hardware-backed Biometric Unlock
+- Offline 2FA authenticator, QR scanner, and Google Auth/Aegis/2FAS/Ente import
+- Password Health audit, crash-safe .vxb v2.2 auto-backups, and Undo Restore
+- Stacked Card Wallet, Secure Notes, and TalkBack accessibility support

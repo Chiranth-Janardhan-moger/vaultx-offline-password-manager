@@ -1,74 +1,46 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
-# dependencies
-node_modules/
-
-# Expo
-.expo/
-dist/
-web-build/
-expo-env.d.ts
-
-# Native
-.kotlin/
-*.orig.*
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-
-# Metro
-.metro-health-check*
-
-# debug
-npm-debug.*
-yarn-debug.*
-yarn-error.*
-
-# macOS
-.DS_Store
-*.pem
-
-# local env files
-.env*.local
-
-# typescript
-*.tsbuildinfo
-
-app-example
-
-# generated native folders
-/ios
-# Note: /android folder is kept for F-Droid builds
-# Only ignore specific android build artifacts
-android/app/build/
-android/build/
-android/.gradle/
-android/app/.cxx/
-android/app/src/main/assets/
-android/app/src/main/res/drawable-*/
-android/app/src/main/res/raw/
-android/local.properties
-
-# Security audit
-security-audit/
-
-# Local test screenshots
-/screenshots/
-
-# Secrets, Keystores, and CI Build Artifacts
-*.keystore
-build-assets/
+# Built application files
 *.apk
-release-apks/
-.env
-.env.production
-.env.development
-.env.staging
-.env.local
-.env*.local
+*.ap_
+*.aab
+*.dex
 
-# Agents and Skills
+# Files for the ART/Dalvik VM
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+build/
+app/build/
+build-assets/
+
+# Gradle files
+.gradle/
+.kotlin/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+*.hprof
+.navigation/
+captures/
+*.jks
+*.keystore
+!app/debug.keystore
+
+# External native build
+.cxx/
+.externalNativeBuild/
+
+# macOS / OS files
+.DS_Store
+Thumbs.db
+
+# Environment & agent files
+.env
+.env.*
 .agents/
-skills-lock.json

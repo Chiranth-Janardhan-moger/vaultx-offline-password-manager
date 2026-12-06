@@ -1,5 +1,34 @@
 # VaultX Changelog
 
+## Version 2.0.0 (2026-11-28)
+
+Complete native Android rewrite in Kotlin and Jetpack Compose, replacing React Native/Expo for faster startup, lower memory usage, stronger vault cryptography, and a single ~3.1 MB universal APK (`versionCode 3000`).
+
+### Architecture & Distribution
+- **Native Kotlin + Jetpack Compose Rewrite**: Built with AGP 8.13.2, Kotlin 2.0.21, and Material 3 Compose (`minSdk 24`, `targetSdk 36`).
+- **Single Universal APK (`versionCode 3000`)**: Reduced release APK size to ~3.1 MB (`3,226,214` bytes) with R8 minification and resource shrinking, keeping `applicationId = com.chiranth7.vaultx` unchanged for seamless F-Droid updates.
+- **FOSS Dependencies Only**: Resolves strictly from Google Maven and Maven Central with zero trackers and `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, and `SYSTEM_ALERT_WINDOW` stripped via the manifest merger.
+
+### Security & Cryptography
+- **AES-256-GCM Live Vault Storage**: Stores vault payloads in `gcm:v2` format (12-byte random IV, 128-bit auth tag) with atomic temp-file + `fd.sync()` writes, automatically migrating legacy AES-CBC vaults on unlock.
+- **600,000-Iteration PBKDF2-HMAC-SHA256**: Used for master password key wrapping, recovery key wrapping, and `.vxb` v2.2 backups (AES-256-CBC + domain-separated HMAC-SHA256).
+- **Hardware-Backed Biometric Unlock**: Uses Android Keystore AES-GCM ciphers bound to `BiometricPrompt.CryptoObject`.
+- **Optional 24-Character Recovery Key**: Local recovery key support alongside backward compatibility for legacy security-question vaults.
+- **Concurrency, Lock & Exclusion Hardening**: `Mutex` + `@Volatile sessionEpoch` guards prevent post-lock stale writes, aborted background unlocks, or stale debounced backups; `vault_pre_restore.enc` is excluded alongside `vault_v1.enc` and `SecureStore`.
+- **Display & Clipboard Protection**: `FLAG_SECURE`, `allowBackup="false"`, Android 13+ sensitive clipboard marking, auto-clear timer, idle auto-lock, and lock-on-exit.
+
+### Vault, 2FA, Wallet & Backups
+- **Workspaces & Smart Tags**: Separate `Personal`, `Work`, and custom workspaces with quick switching, tags, favorites, Secure Notes, and multi-select bulk actions.
+- **Offline 2FA Authenticator**: 6-digit 30s SHA1 TOTP generator with live countdown ring, expiring next-code preview, Base32 validation, CameraX + ZXing QR scanner, and Google Auth/Aegis/2FAS/Ente/CSV batch import.
+- **Password Health & Generator**: Offline score ring gauge with Weak/Reused filters and `SecureRandom` password generator (8–64 chars).
+- **Card Wallet**: Overlapping deck for payment cards, IDs, and passes with gradients, masked reveal controls, selective sharing, and bulk actions.
+- **Crash-Safe Auto-Backup & Undo Restore**: Single-file SAF `vaultx-auto-backup.vxb` rotation with `.bak`/`.tmp` fallback safety, `1.5s` `ON_CHANGE` debouncing, restore preview, and one-tap Undo Last Restore.
+
+### UI, Smoothness & Accessibility
+- Scoped 1s TOTP ticks, layer-phase dock scroll translation, IME-aware search screens, `VaultSearchClearButton` + ripple-free inline controls, and TalkBack semantics across interactive elements.
+
+---
+
 ## Version 1.0.8 (2026-01-04)
 
 ### 🎉 Initial Release

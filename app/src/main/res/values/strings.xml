@@ -1,0 +1,5 @@
+<resources>
+  <string name="app_name">VaultX</string>
+  <string name="qr_scanner_title">Scan 2FA QR Code</string>
+  <string name="qr_scanner_hint">Align the 2FA QR code inside the frame</string>
+</resources>

@@ -1,30 +1,35 @@
-VaultX is a fully offline, privacy-first password and identity manager that keeps your credentials secure on your device. Your data never leaves your phone and never touches the cloud.
+<p>VaultX is a native Kotlin and Jetpack Compose offline-first password, 2FA, and card wallet manager. Your vault stays strictly encrypted on your device and never touches any server or cloud.</p>
 
-KEY FEATURES:
-• 100% Offline - Zero cloud dependencies, no remote servers
-• AES-256 Encryption - Robust CBC mode encryption with PBKDF2 key derivation
-• Biometric Unlock - Fingerprint and Face Unlock support
-• Identity Wallet - Store Aadhaar, PAN, voter IDs, credit and debit cards securely
-• Built-in 2FA Authenticator - Time-based one-time password (TOTP) generator
-• Smart Categories - Automatically organizes credentials by service type
-• Password Generator - Standalone, cryptographically secure password generator
-• Encrypted Backup & Restore - Password-protected backup export and import
-• Auto-lock Timer - Configurable inactivity timeout
-• Custom Folders & Favorites - Flexible organization for quick access
-• PIN Protection - 6-digit PIN fallback unlock method
+<p><b>Key Features</b></p>
 
-PRIVACY & SECURITY:
-• Zero external tracking or analytics
-• No cloud storage or syncing
-• Open source and auditable architecture
-• Encrypted local storage with salted key derivation
-• Hardware-backed FLAG_SECURE screenshot and screen-recording protection
+<ul>
+<li><b>100% Offline:</b> Zero cloud dependencies and zero network permissions</li>
+<li><b>AES-256-GCM Vault Storage:</b> Authenticated local encryption with 600,000-iteration PBKDF2-HMAC-SHA256 key derivation</li>
+<li><b>Biometric Unlock:</b> Hardware-backed Android Keystore cipher bound to Fingerprint or Face Unlock</li>
+<li><b>Built-in 2FA Authenticator:</b> Offline 6-digit TOTP codes with countdown ring, QR scanner, and batch import from Google Authenticator, Aegis, 2FAS, Ente Auth, and CSV</li>
+<li><b>Workspaces &amp; Smart Tags:</b> Separate Personal, Work, and custom spaces with category and custom tag filters</li>
+<li><b>Card Wallet &amp; Secure Notes:</b> Encrypted payment cards, IDs, and passes with selective masked sharing plus Secure Notes and custom fields</li>
+<li><b>Password Health &amp; Generator:</b> Offline strength and reuse audit alongside a CSPRNG password generator (8-64 chars)</li>
+<li><b>Crash-Safe Backups &amp; Auto-Backup:</b> Passphrase-encrypted .vxb v2.2 exports, scheduled folder auto-backups via Storage Access Framework, restore preview, and one-tap Undo Last Restore</li>
+<li><b>Optional 24-Character Recovery Key:</b> Local vault recovery without external accounts</li>
+</ul>
 
-VaultX is designed for users who prioritize privacy and want total sovereignty over their credentials. All encryption and decryption operations happen strictly on-device.
+<p><b>Privacy &amp; Security</b></p>
 
-Minimal permissions required:
-• Biometric hardware for secure unlock
-• Vibration for feedback
-• Storage access (Android 12 and below, for backup export and import)
+<ul>
+<li>Zero external tracking, analytics, or remote telemetry</li>
+<li>Open-source native Android build with FOSS dependencies only</li>
+<li>FLAG_SECURE protection blocking screenshots and recents previews</li>
+<li>Automatic clipboard clearing and Android 13+ sensitive clipboard marking</li>
+<li>Configurable auto-lock timeout and immediate lock on app exit</li>
+</ul>
 
-No internet or overlay permissions required.
+<p><b>Minimal Permissions Required</b></p>
+
+<ul>
+<li><b>Biometric Hardware:</b> USE_BIOMETRIC / USE_FINGERPRINT for secure unlock</li>
+<li><b>Camera (Optional):</b> Declared with required="false" strictly for local 2FA QR scanning</li>
+<li><b>Vibration:</b> VIBRATE for tactile feedback</li>
+</ul>
+
+<p>No internet, network state, background overlay, or broad storage permissions are used. File exports, imports, and auto-backups run through Android's Storage Access Framework.</p>

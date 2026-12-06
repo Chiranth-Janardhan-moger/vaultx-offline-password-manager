@@ -9,7 +9,7 @@ import mimetypes
 # Fetch configuration from environment variables (Secrets)
 gitlab_token = os.environ.get("GITLAB_PAT")
 project_id = os.environ.get("GITLAB_PROJECT_ID")
-api_url = os.environ.get("GITLAB_API_URL", "https://gitlab.com/api/v4")
+api_url = os.environ.get("GITLAB_API_URL") or "https://gitlab.com/api/v4"
 tag_name = os.environ.get("RELEASE_TAG")
 
 if not gitlab_token or not project_id or not tag_name:
