@@ -106,17 +106,6 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk build-assets/app-release.apk
           cp app/build/outputs/bundle/release/app-release.aab "build-assets/vaultx-$RELEASE_TAG.aab"
 
-      - name: Generate SHA256 Checksums
-        run: |
-          cd build-assets
-          sha256sum *.apk *.aab > checksums-sha256.txt
-          for f in *.apk *.aab; do
-            if [ -f "$f" ]; then
-              sha256sum "$f" > "${f}-sha256.txt"
-            fi
-          done
-          cat checksums-sha256.txt
-
       - name: Upload Artifacts to GitHub Run
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
         with:
@@ -138,9 +127,6 @@ jobs:
             - `app-release.apk`: Universal release APK for direct install and F-Droid.
             - `vaultx-${{ env.RELEASE_TAG }}.apk`: Versioned universal release APK.
             - `vaultx-${{ env.RELEASE_TAG }}.aab`: Android App Bundle.
-            
-            ### Checksums for Verification
-            Refer to the attached `checksums-sha256.txt` file to verify downloaded assets locally.
           files: build-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
