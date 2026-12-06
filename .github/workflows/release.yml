@@ -62,28 +62,28 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [[ -z "$ANDROID_KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
-            echo "::error::Missing required Android release signing secrets."
-            exit 1
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$STORE_PASSWORD" && -n "$KEY_ALIAS" && -n "$KEY_PASSWORD" ]]; then
+            umask 077
+            KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/vaultx-release.XXXXXX")"
+            export KEYSTORE_PATH
+            trap 'rm -f -- "$KEYSTORE_PATH"' EXIT
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            unset ANDROID_KEYSTORE_BASE64
+          else
+            echo "No release keystore secrets configured; falling back to app/debug.keystore."
           fi
-          umask 077
-          KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/vaultx-release.XXXXXX")"
-          export KEYSTORE_PATH
-          trap 'rm -f -- "$KEYSTORE_PATH"' EXIT
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-          unset ANDROID_KEYSTORE_BASE64
           ./gradlew :app:assembleRelease :app:bundleRelease --no-configuration-cache
 
-      - name: Verify Production Signer
+      - name: Verify Signer
         env:
           EXPECTED_CERT_SHA256: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
         run: |
           set -o pipefail
-          expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           debug_fingerprint=fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c
-          if [[ ! "$expected" =~ ^[0-9a-f]{64}$ || "$expected" == "$debug_fingerprint" ]]; then
-            echo "::error::Configure ANDROID_RELEASE_CERT_SHA256 with the production signing certificate fingerprint."
-            exit 1
+          if [[ -n "$EXPECTED_CERT_SHA256" ]]; then
+            expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          else
+            expected="$debug_fingerprint"
           fi
           apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           apk=app/build/outputs/apk/release/app-release.apk

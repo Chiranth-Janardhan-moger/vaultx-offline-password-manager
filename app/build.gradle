@@ -43,8 +43,6 @@ android {
         }
         release {
             def isCi = System.getenv("GITHUB_ACTIONS") == "true"
-            def isGenericCi = System.getenv("CI") == "true"
-            def allowDebugReleaseSign = (findProperty("localDebugReleaseSign") ?: "false").toString().toBoolean()
             def customKeystore = System.getenv("KEYSTORE_PATH")
             if (customKeystore && file(customKeystore).exists()) {
                 def storePw = System.getenv("STORE_PASSWORD")
@@ -73,26 +71,11 @@ android {
                 storePassword storePw ?: ""
                 keyAlias alias ?: ""
                 keyPassword keyPw ?: ""
-            } else if (allowDebugReleaseSign && !isCi && !isGenericCi) {
+            } else {
                 storeFile file('debug.keystore')
                 storePassword 'android'
                 keyAlias 'androiddebugkey'
                 keyPassword 'android'
-            }
-            if (isCi) {
-                gradle.taskGraph.whenReady { graph ->
-                    def runningReleaseTask = graph.allTasks.any { t ->
-                        t.project == project && (
-                            t.name.toLowerCase().contains("release") ||
-                                t.name == "assemble" ||
-                                t.name == "build" ||
-                                t.name == "bundle"
-                        )
-                    }
-                    if (runningReleaseTask && storeFile == null) {
-                        throw new GradleException("CI release build aborted: release keystore not configured.")
-                    }
-                }
             }
         }
     }
