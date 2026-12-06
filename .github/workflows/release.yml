@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set Release Tag Environment Variable
         env:
@@ -39,7 +39,7 @@ jobs:
           echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
 
       - name: Setup Java Development Kit (JDK 21)
-        uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4.8.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -107,7 +107,7 @@ jobs:
           cp app/build/outputs/bundle/release/app-release.aab "build-assets/vaultx-$RELEASE_TAG.aab"
 
       - name: Upload Artifacts to GitHub Run
-        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vaultx-release-builds
           path: build-assets/
