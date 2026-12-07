@@ -85,7 +85,7 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            signingConfig = signingConfigs.release.storeFile ? signingConfigs.release : null
+            signingConfig = signingConfigs.findByName('release')
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'true'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds
